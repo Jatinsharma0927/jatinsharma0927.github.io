@@ -1,76 +1,48 @@
-const year=document.getElementById('year');
-if(year) year.textContent=new Date().getFullYear();
+(function () {
+  // Mark the page as JavaScript-enabled. Hidden-until-revealed styles only apply
+  // when this runs, so content stays visible if this file fails to load.
+  document.documentElement.classList.add('js');
+  // Current year in footer
+  var year = document.getElementById('year');
+  if (year) year.textContent = new Date().getFullYear();
 
-const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}),{threshold:.08});
-document.querySelectorAll('.reveal').forEach(e=>observer.observe(e));
+  // Mobile menu
+  var toggle = document.querySelector('.nav-toggle');
+  var nav = document.getElementById('site-nav');
+  if (toggle && nav) {
+    var setOpen = function (open) {
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      nav.classList.toggle('open', open);
+    };
+    toggle.addEventListener('click', function () {
+      setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    nav.querySelectorAll('a').forEach(function (link) {
+      link.addEventListener('click', function () { setOpen(false); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') setOpen(false);
+    });
+    var wide = window.matchMedia('(min-width: 900px)');
+    var closeWhenWide = function (e) { if (e.matches) setOpen(false); };
+    if (wide.addEventListener) wide.addEventListener('change', closeWhenWide);
+    else if (wide.addListener) wide.addListener(closeWhenWide);
+  }
 
-const progress=document.querySelector('.progress');
-window.addEventListener('scroll',()=>{
-  const h=document.documentElement.scrollHeight-innerHeight;
-  if(progress) progress.style.width=(h>0?(scrollY/h)*100:0)+'%';
-},{passive:true});
-
-const glow=document.querySelector('.cursor-glow');
-window.addEventListener('pointermove',e=>{
-  if(glow){glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px';}
-},{passive:true});
-
-const menu=document.querySelector('.menu'),nav=document.querySelector('.nav nav');
-if(menu&&nav){
-  menu.addEventListener('click',()=>{
-    if(nav.style.display==='flex'){nav.removeAttribute('style');return}
-    nav.style.display='flex';nav.style.position='absolute';nav.style.top='68px';nav.style.right='18px';nav.style.flexDirection='column';nav.style.gap='14px';nav.style.background='#ffffff';nav.style.padding='18px';nav.style.border='1px solid #e6eaf0';nav.style.borderRadius='14px';nav.style.boxShadow='0 20px 50px rgba(16,24,40,.14)';
-  });
-  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(innerWidth<=850)nav.removeAttribute('style')}));
-}
-
-// Universal contact animation: every contact option reveals its details at both the top and bottom, then opens the destination.
-const contactLinks=document.querySelectorAll('.contact-link');
-const contactTop=document.getElementById('contactTop');
-const contactBottom=document.getElementById('contactBottom');
-let contactTimer;
-const contactDetails={
-  whatsapp:{action:'Opening WhatsApp…'},
-  email:{action:'Opening email…'},
-  call:{action:'Opening phone…'},
-  linkedin:{action:'Opening LinkedIn…'},
-  instagram:{action:'Opening Instagram…'}
-};
-function setContactPanel(panel,type,label,value,icon){
-  if(!panel) return;
-  panel.dataset.type=type;
-  panel.querySelector('.contact-mark').textContent=icon||'↗';
-  panel.querySelector('.contact-panel-copy strong').textContent=label;
-  panel.querySelector('.contact-panel-copy span').textContent=value;
-  panel.querySelector('.contact-panel-action').textContent=(contactDetails[type]||{action:'Opening…'}).action;
-  panel.classList.remove('show');
-  void panel.offsetWidth;
-  panel.classList.add('show');
-  panel.setAttribute('aria-hidden','false');
-}
-function hideContactPanels(){
-  [contactTop,contactBottom].forEach(panel=>{
-    if(panel){panel.classList.remove('show');panel.setAttribute('aria-hidden','true');}
-  });
-}
-contactLinks.forEach(link=>link.addEventListener('click',e=>{
-  e.preventDefault();
-  const type=link.dataset.contact||'contact';
-  const label=link.dataset.label||'Contact';
-  const value=link.dataset.value||'';
-  const icon=link.dataset.icon||'↗';
-  setContactPanel(contactTop,type,label,value,icon);
-  setContactPanel(contactBottom,type,label,value,icon);
-  link.classList.remove('contact-pulse');
-  void link.offsetWidth;
-  link.classList.add('contact-pulse');
-  clearTimeout(contactTimer);
-  contactTimer=setTimeout(()=>{
-    hideContactPanels();
-    link.classList.remove('contact-pulse');
-  },4200);
-  const url=link.href;
-  setTimeout(()=>{
-    window.location.href=url;
-  },850);
-}));
+  // Reveal on scroll
+  var items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add('in'); });
+  }
+})();
